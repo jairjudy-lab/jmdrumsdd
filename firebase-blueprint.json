@@ -208,6 +208,45 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["email", "role", "createdAt"]
+    },
+    "AIInvestigation": {
+      "title": "AIInvestigation",
+      "description": "Sessão persistente de identificação de bateria por imagem, hipóteses, evidências, fontes e aprovação administrativa.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "status": { "type": "string", "enum": ["em_investigacao", "rascunho", "aprovado", "publicado"] },
+        "imageIds": { "type": "array", "description": "IDs das fotografias originais em media_assets" },
+        "imageTags": { "type": "array", "description": "Metadados de ângulo/conteúdo por foto" },
+        "primaryImageId": { "type": "string", "maxLength": 128 },
+        "adminNotes": { "type": "string", "maxLength": 3000 },
+        "analysisResult": { "type": "object" },
+        "consultedSources": { "type": "array" },
+        "researchHistory": { "type": "array" },
+        "adminCorrections": { "type": "object" },
+        "linkedProductId": { "type": "string", "maxLength": 128 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "status", "imageIds", "createdBy", "createdAt", "updatedAt"]
+    },
+    "AIReferenceCorrection": {
+      "title": "AIReferenceCorrection",
+      "description": "Correções e confirmações aprovadas pelo administrador usadas como referência interna em identificações futuras.",
+      "type": "object",
+      "properties": {
+        "detectedSummary": { "type": "string", "maxLength": 240 },
+        "approvedBrand": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "approvedModel": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "approvedSeries": { "type": "string", "maxLength": 120 },
+        "approvedYear": { "type": "string", "maxLength": 40 },
+        "correctionNotes": { "type": "string", "maxLength": 2000 },
+        "investigationId": { "type": "string", "maxLength": 128 },
+        "approvedBy": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["approvedBrand", "approvedModel", "approvedBy", "createdAt"]
     }
   },
   "firestore": {
@@ -242,6 +281,14 @@
     "/admins/{uid}": {
       "schema": { "$ref": "#/entities/AdminUser" },
       "description": "Registro de administradores autorizados."
+    },
+    "/ai_investigations/{investigationId}": {
+      "schema": { "$ref": "#/entities/AIInvestigation" },
+      "description": "Investigações e laudos de identificação de baterias por imagem."
+    },
+    "/ai_reference_corrections/{correctionId}": {
+      "schema": { "$ref": "#/entities/AIReferenceCorrection" },
+      "description": "Base interna de correções aprovadas pela equipe JM Drums ABC."
     }
   }
 }

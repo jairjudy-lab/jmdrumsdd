@@ -6,6 +6,7 @@ import {
   FolderTree,
   LogOut,
   Package,
+  ScanSearch,
   Settings,
   ShieldAlert,
 } from 'lucide-react';
@@ -33,6 +34,7 @@ import { BrandMark } from '../BrandMark';
 import { AdminDashboard } from './AdminDashboard';
 import { CatalogGeneratorPanel } from './CatalogGeneratorPanel';
 import { CategoriesManufacturersPanel } from './CategoriesManufacturersPanel';
+import { DrumIdentifierPanel } from './DrumIdentifierPanel';
 import { InventoryStockPanel } from './InventoryStockPanel';
 import { ProductFormModal } from './ProductFormModal';
 import { SettingsBackupPanel } from './SettingsBackupPanel';
@@ -48,7 +50,7 @@ interface AdminPortalProps {
   onExitToPublic: () => void;
 }
 
-type AdminTab = 'dashboard' | 'inventory' | 'categories' | 'generator' | 'settings';
+type AdminTab = 'dashboard' | 'identifier' | 'inventory' | 'categories' | 'generator' | 'settings';
 
 export const AdminPortal: React.FC<AdminPortalProps> = ({
   user,
@@ -186,6 +188,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
           <nav className="flex lg:flex-col gap-1.5 overflow-x-auto">
             {[
               { id: 'dashboard', label: 'Indicadores', icon: BarChart3 },
+              { id: 'identifier', label: 'Identificar Bateria com IA', icon: ScanSearch },
               { id: 'inventory', label: 'Produtos & Estoque', icon: Package },
               { id: 'categories', label: 'Categorias & Marcas', icon: FolderTree },
               { id: 'generator', label: 'Catálogos & Artes', icon: FileSpreadsheet },
@@ -262,6 +265,14 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
           />
         )}
 
+        {tab === 'identifier' && (
+          <DrumIdentifierPanel
+            categories={categories}
+            manufacturers={manufacturers}
+            settings={settings}
+          />
+        )}
+
         {tab === 'inventory' && (
           <InventoryStockPanel
             products={adminProducts}
@@ -273,6 +284,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               setEditingInternal(null);
               setFormOpen(true);
             }}
+            onOpenIdentifier={() => setTab('identifier')}
             onEdit={(p) => void openEditProduct(p)}
           />
         )}

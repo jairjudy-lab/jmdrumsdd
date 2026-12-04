@@ -258,6 +258,47 @@ service cloud.firestore {
         data.createdAt is timestamp;
     }
 
+    function isValidAIInvestigation(data) {
+      return data.keys().hasAll(['title', 'status', 'imageIds', 'createdBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'title', 'status', 'imageIds', 'imageTags', 'primaryImageId',
+          'adminNotes', 'analysisResult', 'consultedSources',
+          'researchHistory', 'adminCorrections', 'linkedProductId',
+          'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.title, 1, 200) &&
+        data.status in ['em_investigacao', 'rascunho', 'aprovado', 'publicado'] &&
+        isValidStringArray(data, 'imageIds', 20, 128) &&
+        (!('imageTags' in data) || (data.imageTags is list && data.imageTags.size() <= 20)) &&
+        isValidOptionalString(data, 'primaryImageId', 128) &&
+        isValidOptionalString(data, 'adminNotes', 3000) &&
+        (!('analysisResult' in data) || data.analysisResult is map) &&
+        (!('consultedSources' in data) || (data.consultedSources is list && data.consultedSources.size() <= 40)) &&
+        (!('researchHistory' in data) || (data.researchHistory is list && data.researchHistory.size() <= 30)) &&
+        (!('adminCorrections' in data) || data.adminCorrections is map) &&
+        isValidOptionalString(data, 'linkedProductId', 128) &&
+        isValidString(data.createdBy, 1, 128) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAIReferenceCorrection(data) {
+      return data.keys().hasAll(['approvedBrand', 'approvedModel', 'approvedBy', 'createdAt']) &&
+        data.keys().hasOnly([
+          'detectedSummary', 'approvedBrand', 'approvedModel', 'approvedSeries',
+          'approvedYear', 'correctionNotes', 'investigationId', 'approvedBy', 'createdAt'
+        ]) &&
+        isValidOptionalString(data, 'detectedSummary', 240) &&
+        isValidString(data.approvedBrand, 1, 120) &&
+        isValidString(data.approvedModel, 1, 160) &&
+        isValidOptionalString(data, 'approvedSeries', 120) &&
+        isValidOptionalString(data, 'approvedYear', 40) &&
+        isValidOptionalString(data, 'correctionNotes', 2000) &&
+        isValidOptionalString(data, 'investigationId', 128) &&
+        isValidString(data.approvedBy, 1, 160) &&
+        data.createdAt is timestamp;
+    }
+
     // === Collection Rules ===
 
     match /public_products/{productId} {
@@ -393,6 +434,34 @@ service cloud.firestore {
         incoming().createdAt == existing().createdAt &&
         incoming().diff(existing()).affectedKeys().hasOnly(['email', 'name', 'role']);
       allow delete: if isBootstrapAdmin() && isValidId(uid);
+    }
+
+    match /ai_investigations/{investigationId} {
+      allow get: if isAdmin() && isValidId(investigationId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(investigationId) && isValidAIInvestigation(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(investigationId) && isValidAIInvestigation(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'status', 'imageIds', 'imageTags', 'primaryImageId',
+          'adminNotes', 'analysisResult', 'consultedSources',
+          'researchHistory', 'adminCorrections', 'linkedProductId', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(investigationId);
+    }
+
+    match /ai_reference_corrections/{correctionId} {
+      allow get: if isAdmin() && isValidId(correctionId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(correctionId) && isValidAIReferenceCorrection(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(correctionId);
     }
   }
 }

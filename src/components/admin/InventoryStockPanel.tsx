@@ -4,6 +4,7 @@ import {
   Edit3,
   History,
   Plus,
+  ScanSearch,
   Search,
   Trash2,
   X,
@@ -29,6 +30,7 @@ interface InventoryStockPanelProps {
   categories: Category[];
   history: StockHistoryEntry[];
   onCreateNew: () => void;
+  onOpenIdentifier?: () => void;
   onEdit: (product: PublicProduct) => void;
 }
 
@@ -38,6 +40,7 @@ export const InventoryStockPanel: React.FC<InventoryStockPanelProps> = ({
   categories,
   history,
   onCreateNew,
+  onOpenIdentifier,
   onEdit,
 }) => {
   const [search, setSearch] = useState('');
@@ -91,7 +94,17 @@ export const InventoryStockPanel: React.FC<InventoryStockPanelProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {onOpenIdentifier && (
+            <button
+              type="button"
+              onClick={onOpenIdentifier}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#1C1F24] border border-[#C9A45C]/45 rounded-lg text-xs font-semibold text-[#C9A45C] hover:bg-[#C9A45C] hover:text-[#0B0C0E] transition-colors cursor-pointer"
+            >
+              <ScanSearch className="w-4 h-4" />
+              Identificar Bateria com IA
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setHistoryOpen(true)}

@@ -20,6 +20,8 @@ import {
 } from '../constants/initialData';
 import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase';
 import type {
+  AIInvestigation,
+  AIReferenceCorrection,
   AdminUser,
   Category,
   Manufacturer,
@@ -956,4 +958,120 @@ export async function importBackupJSON(rawJson: string): Promise<{ importedProdu
   }
 
   return { importedProducts, importedCategories, importedManufacturers };
+}
+
+// === Módulo Identificar Bateria com IA ===
+
+export function subscribeAIInvestigations(
+  onData: (items: AIInvestigation[]) => void,
+  onError?: (err: unknown) => void
+) {
+  const q = query(collection(db, 'ai_investigations'), orderBy('updatedAt', 'desc'));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const list = snapshot.docs.map((d) => ({
+        id: d.id,
+        ...(d.data() as Omit<AIInvestigation, 'id'>),
+      }));
+      onData(list);
+    },
+    (error) => {
+      if (onError) onError(error);
+      handleFirestoreError(error, OperationType.LIST, 'ai_investigations');
+    }
+  );
+}
+
+export async function saveAIInvestigation(
+  investigation: Omit<AIInvestigation, 'createdBy' | 'createdAt' | 'updatedAt'> & { id?: string },
+  isNew: boolean
+): Promise<string> {
+  if (!auth.currentUser) throw new Error('Autenticação administrativa obrigatória.');
+  const id = investigation.id || createDocId('inv');
+  const path = `ai_investigations/${id}`;
+  const payload = {
+    title: investigation.title.slice(0, 200),
+    status: investigation.status,
+    imageIds: (investigation.imageIds || []).slice(0, 20),
+    imageTags: (investigation.imageTags || []).slice(0, 20),
+    primaryImageId: (investigation.primaryImageId || '').slice(0, 128),
+    adminNotes: (investigation.adminNotes || '').slice(0, 3000),
+    analysisResult: investigation.analysisResult || {},
+    consultedSources: (investigation.consultedSources || []).slice(0, 40),
+    researchHistory: (investigation.researchHistory || []).slice(0, 30),
+    adminCorrections: investigation.adminCorrections || {},
+    linkedProductId: (investigation.linkedProductId || '').slice(0, 128),
+  };
+
+  try {
+    if (isNew) {
+      await setDoc(doc(db, 'ai_investigations', id), {
+        ...payload,
+        createdBy: auth.currentUser.uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await updateDoc(doc(db, 'ai_investigations', id), {
+        ...payload,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    return id;
+  } catch (error) {
+    handleFirestoreError(error, isNew ? OperationType.CREATE : OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteAIInvestigation(id: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'ai_investigations', id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `ai_investigations/${id}`);
+  }
+}
+
+export function subscribeAIReferenceCorrections(
+  onData: (items: AIReferenceCorrection[]) => void,
+  onError?: (err: unknown) => void
+) {
+  const q = query(collection(db, 'ai_reference_corrections'), orderBy('createdAt', 'desc'));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const list = snapshot.docs.map((d) => ({
+        id: d.id,
+        ...(d.data() as Omit<AIReferenceCorrection, 'id'>),
+      }));
+      onData(list);
+    },
+    (error) => {
+      if (onError) onError(error);
+      handleFirestoreError(error, OperationType.LIST, 'ai_reference_corrections');
+    }
+  );
+}
+
+export async function saveAIReferenceCorrection(
+  correction: Omit<AIReferenceCorrection, 'id' | 'approvedBy' | 'createdAt'>
+): Promise<string> {
+  if (!auth.currentUser) throw new Error('Autenticação administrativa obrigatória.');
+  const id = createDocId('ref');
+  try {
+    await setDoc(doc(db, 'ai_reference_corrections', id), {
+      detectedSummary: (correction.detectedSummary || '').slice(0, 240),
+      approvedBrand: correction.approvedBrand.slice(0, 120),
+      approvedModel: correction.approvedModel.slice(0, 160),
+      approvedSeries: (correction.approvedSeries || '').slice(0, 120),
+      approvedYear: (correction.approvedYear || '').slice(0, 40),
+      correctionNotes: (correction.correctionNotes || '').slice(0, 2000),
+      investigationId: (correction.investigationId || '').slice(0, 128),
+      approvedBy: (auth.currentUser.email || auth.currentUser.uid).slice(0, 160),
+      createdAt: serverTimestamp(),
+    });
+    return id;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `ai_reference_corrections/${id}`);
+  }
 }
