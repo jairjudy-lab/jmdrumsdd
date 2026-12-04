@@ -1,0 +1,398 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // === Global Hardened Primitives ===
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrapAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'jairjudy@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidOptionalNumber(data, key, minVal) {
+      return !(key in data) || ((data[key] is int || data[key] is float) && data[key] >= minVal);
+    }
+
+    function isValidOptionalBool(data, key) {
+      return !(key in data) || (data[key] is bool);
+    }
+
+    function isValidStringArray(data, key, maxItems, maxItemLen) {
+      return !(key in data) || (
+        data[key] is list &&
+        data[key].size() <= maxItems &&
+        (data[key].size() == 0 || (data[key][0] is string && data[key][0].size() <= maxItemLen))
+      );
+    }
+
+    // === Validation Blueprints ===
+
+    function isValidPublicProduct(data) {
+      return data.keys().hasAll([
+          'sku', 'categoryId', 'categoryName', 'brand', 'model',
+          'condition', 'salePrice', 'stockQty', 'status',
+          'isPublished', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'sku', 'categoryId', 'categoryName', 'subcategory',
+          'manufacturerId', 'manufacturerName', 'brand', 'model', 'series',
+          'year', 'originCountry', 'color', 'finish', 'material',
+          'condition', 'conservationState', 'commercialDescription',
+          'technicalDescription', 'highlights', 'includedItems',
+          'excludedItems', 'publicNotes', 'salePrice', 'promoPrice',
+          'promoStart', 'promoEnd', 'stockQty', 'status', 'showroomRoom',
+          'dynamicSpecs', 'imageIds', 'thumbnailUrl', 'featured',
+          'isNewArrival', 'isVintage', 'isProInstrument', 'isPublished',
+          'aiGeneratedContent', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.sku, 2, 64) &&
+        data.sku.matches('^[a-zA-Z0-9_\\-\\.]+$') &&
+        isValidId(data.categoryId) &&
+        isValidString(data.categoryName, 1, 120) &&
+        isValidOptionalString(data, 'subcategory', 120) &&
+        isValidOptionalString(data, 'manufacturerId', 128) &&
+        isValidOptionalString(data, 'manufacturerName', 120) &&
+        isValidString(data.brand, 1, 120) &&
+        isValidString(data.model, 1, 160) &&
+        isValidOptionalString(data, 'series', 120) &&
+        isValidOptionalString(data, 'year', 24) &&
+        isValidOptionalString(data, 'originCountry', 80) &&
+        isValidOptionalString(data, 'color', 80) &&
+        isValidOptionalString(data, 'finish', 120) &&
+        isValidOptionalString(data, 'material', 160) &&
+        data.condition in ['Nova', 'Seminova', 'Usada', 'Vintage', 'Restaurada'] &&
+        isValidOptionalString(data, 'conservationState', 160) &&
+        isValidOptionalString(data, 'commercialDescription', 5000) &&
+        isValidOptionalString(data, 'technicalDescription', 5000) &&
+        isValidStringArray(data, 'highlights', 20, 300) &&
+        isValidOptionalString(data, 'includedItems', 2000) &&
+        isValidOptionalString(data, 'excludedItems', 2000) &&
+        isValidOptionalString(data, 'publicNotes', 2000) &&
+        (data.salePrice is int || data.salePrice is float) && data.salePrice >= 0 &&
+        isValidOptionalNumber(data, 'promoPrice', 0) &&
+        isValidOptionalString(data, 'promoStart', 20) &&
+        isValidOptionalString(data, 'promoEnd', 20) &&
+        (data.stockQty is int || data.stockQty is float) && data.stockQty >= 0 &&
+        data.status in [
+          'Disponível', 'Reservado', 'Vendido', 'Em manutenção',
+          'Em restauração', 'Sob encomenda', 'Aguardando cadastro', 'Indisponível'
+        ] &&
+        isValidOptionalString(data, 'showroomRoom', 80) &&
+        (!('dynamicSpecs' in data) || data.dynamicSpecs is map) &&
+        isValidStringArray(data, 'imageIds', 20, 128) &&
+        isValidOptionalString(data, 'thumbnailUrl', 200000) &&
+        isValidOptionalBool(data, 'featured') &&
+        isValidOptionalBool(data, 'isNewArrival') &&
+        isValidOptionalBool(data, 'isVintage') &&
+        isValidOptionalBool(data, 'isProInstrument') &&
+        data.isPublished is bool &&
+        (!('aiGeneratedContent' in data) || data.aiGeneratedContent is map) &&
+        isValidString(data.createdBy, 1, 128) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProductInternal(data) {
+      return data.keys().hasAll([
+          'productId', 'acquisitionValue', 'totalCost', 'marginPercent',
+          'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'productId', 'supplier', 'acquisitionDate', 'acquisitionValue',
+          'transportCost', 'maintenanceCost', 'additionalCosts', 'totalCost',
+          'marginPercent', 'suggestedPrice', 'showroomRoom', 'showroomSector',
+          'showroomPosition', 'internalNotes', 'updatedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.productId) &&
+        isValidOptionalString(data, 'supplier', 160) &&
+        isValidOptionalString(data, 'acquisitionDate', 20) &&
+        (data.acquisitionValue is int || data.acquisitionValue is float) && data.acquisitionValue >= 0 &&
+        isValidOptionalNumber(data, 'transportCost', 0) &&
+        isValidOptionalNumber(data, 'maintenanceCost', 0) &&
+        isValidOptionalNumber(data, 'additionalCosts', 0) &&
+        (data.totalCost is int || data.totalCost is float) && data.totalCost >= 0 &&
+        (data.marginPercent is int || data.marginPercent is float) &&
+        isValidOptionalNumber(data, 'suggestedPrice', 0) &&
+        isValidOptionalString(data, 'showroomRoom', 80) &&
+        isValidOptionalString(data, 'showroomSector', 80) &&
+        isValidOptionalString(data, 'showroomPosition', 80) &&
+        isValidOptionalString(data, 'internalNotes', 3000) &&
+        isValidString(data.updatedBy, 1, 128) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStockHistory(data) {
+      return data.keys().hasAll([
+          'productId', 'productName', 'sku', 'changeType',
+          'previousValue', 'newValue', 'changedBy', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'productId', 'productName', 'sku', 'changeType',
+          'previousValue', 'newValue', 'note', 'changedBy', 'createdAt'
+        ]) &&
+        isValidId(data.productId) &&
+        isValidString(data.productName, 1, 200) &&
+        isValidString(data.sku, 1, 64) &&
+        data.changeType in ['created', 'status', 'stock', 'price', 'location', 'archive'] &&
+        isValidString(data.previousValue, 0, 300) &&
+        isValidString(data.newValue, 0, 300) &&
+        isValidOptionalString(data, 'note', 500) &&
+        isValidString(data.changedBy, 1, 160) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['name', 'slug', 'order', 'active', 'subcategories', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'slug', 'description', 'order', 'active', 'subcategories', 'specTemplate', 'createdAt', 'updatedAt']) &&
+        isValidString(data.name, 2, 100) &&
+        isValidString(data.slug, 2, 100) &&
+        data.slug.matches('^[a-z0-9_\\-]+$') &&
+        isValidOptionalString(data, 'description', 500) &&
+        (data.order is int || data.order is float) && data.order >= 0 &&
+        data.active is bool &&
+        isValidStringArray(data, 'subcategories', 50, 100) &&
+        isValidOptionalString(data, 'specTemplate', 64) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidManufacturer(data) {
+      return data.keys().hasAll(['name', 'active', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'country', 'website', 'notes', 'active', 'createdAt', 'updatedAt']) &&
+        isValidString(data.name, 1, 120) &&
+        isValidOptionalString(data, 'country', 80) &&
+        isValidOptionalString(data, 'website', 250) &&
+        isValidOptionalString(data, 'notes', 1000) &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMediaAsset(data) {
+      return data.keys().hasAll([
+          'filename', 'mimeType', 'originalDataUrl', 'processedDataUrl',
+          'isLogo', 'uploadedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'filename', 'mimeType', 'originalDataUrl', 'processedDataUrl',
+          'width', 'height', 'isLogo', 'uploadedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.filename, 1, 200) &&
+        isValidString(data.mimeType, 3, 64) &&
+        isValidString(data.originalDataUrl, 10, 750000) &&
+        isValidString(data.processedDataUrl, 10, 750000) &&
+        isValidOptionalNumber(data, 'width', 0) &&
+        isValidOptionalNumber(data, 'height', 0) &&
+        data.isLogo is bool &&
+        isValidString(data.uploadedBy, 1, 128) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStoreSettings(data) {
+      return data.keys().hasAll(['storeName', 'slogan', 'whatsappNumber', 'instagramHandle', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'storeName', 'slogan', 'logoDataUrl', 'whatsappNumber',
+          'instagramHandle', 'email', 'address', 'cityState',
+          'businessHours', 'showroomIntro', 'showroomRooms',
+          'skuPrefix', 'updatedBy', 'updatedAt'
+        ]) &&
+        isValidString(data.storeName, 2, 120) &&
+        isValidString(data.slogan, 0, 240) &&
+        isValidOptionalString(data, 'logoDataUrl', 300000) &&
+        isValidString(data.whatsappNumber, 0, 32) &&
+        isValidString(data.instagramHandle, 0, 80) &&
+        isValidOptionalString(data, 'email', 160) &&
+        isValidOptionalString(data, 'address', 300) &&
+        isValidOptionalString(data, 'cityState', 120) &&
+        isValidOptionalString(data, 'businessHours', 200) &&
+        isValidOptionalString(data, 'showroomIntro', 1500) &&
+        isValidStringArray(data, 'showroomRooms', 12, 240) &&
+        isValidOptionalString(data, 'skuPrefix', 16) &&
+        isValidString(data.updatedBy, 1, 128) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'name', 'role', 'createdAt']) &&
+        isValidString(data.email, 3, 160) &&
+        isValidOptionalString(data, 'name', 120) &&
+        data.role in ['admin', 'super_admin'] &&
+        data.createdAt is timestamp;
+    }
+
+    // === Collection Rules ===
+
+    match /public_products/{productId} {
+      allow get: if isValidId(productId) && (existing().isPublished == true || isAdmin());
+      allow list: if existing().isPublished == true || isAdmin();
+      allow create: if isAdmin() && isValidId(productId) && isValidPublicProduct(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/categories/$(incoming().categoryId));
+      allow update: if isAdmin() && isValidId(productId) && isValidPublicProduct(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'sku', 'categoryId', 'categoryName', 'subcategory',
+          'manufacturerId', 'manufacturerName', 'brand', 'model', 'series',
+          'year', 'originCountry', 'color', 'finish', 'material',
+          'condition', 'conservationState', 'commercialDescription',
+          'technicalDescription', 'highlights', 'includedItems',
+          'excludedItems', 'publicNotes', 'salePrice', 'promoPrice',
+          'promoStart', 'promoEnd', 'stockQty', 'status', 'showroomRoom',
+          'dynamicSpecs', 'imageIds', 'thumbnailUrl', 'featured',
+          'isNewArrival', 'isVintage', 'isProInstrument', 'isPublished',
+          'aiGeneratedContent', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    match /product_internals/{productId} {
+      allow get: if isAdmin() && isValidId(productId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(productId) && isValidProductInternal(incoming()) &&
+        incoming().productId == productId &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(productId) && isValidProductInternal(incoming()) &&
+        incoming().productId == existing().productId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'supplier', 'acquisitionDate', 'acquisitionValue',
+          'transportCost', 'maintenanceCost', 'additionalCosts', 'totalCost',
+          'marginPercent', 'suggestedPrice', 'showroomRoom', 'showroomSector',
+          'showroomPosition', 'internalNotes', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    match /stock_history/{historyId} {
+      allow get: if isAdmin() && isValidId(historyId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(historyId) && isValidStockHistory(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(historyId);
+    }
+
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(categoryId) && isValidCategory(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(categoryId) && isValidCategory(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'slug', 'description', 'order', 'active', 'subcategories', 'specTemplate', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(categoryId);
+    }
+
+    match /manufacturers/{manufacturerId} {
+      allow get: if isValidId(manufacturerId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(manufacturerId) && isValidManufacturer(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(manufacturerId) && isValidManufacturer(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'country', 'website', 'notes', 'active', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(manufacturerId);
+    }
+
+    match /media_assets/{mediaId} {
+      allow get: if isValidId(mediaId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(mediaId) && isValidMediaAsset(incoming()) &&
+        incoming().uploadedBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(mediaId) && isValidMediaAsset(incoming()) &&
+        incoming().uploadedBy == existing().uploadedBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'filename', 'mimeType', 'originalDataUrl', 'processedDataUrl',
+          'width', 'height', 'isLogo', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(mediaId);
+    }
+
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && (settingId == 'institutional' || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(settingId) && isValidStoreSettings(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(settingId) && isValidStoreSettings(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'storeName', 'slogan', 'logoDataUrl', 'whatsappNumber',
+          'instagramHandle', 'email', 'address', 'cityState',
+          'businessHours', 'showroomIntro', 'showroomRooms',
+          'skuPrefix', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && ((isVerifiedUser() && request.auth.uid == uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isBootstrapAdmin() && isValidId(uid) && isValidAdminUser(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if isBootstrapAdmin() && isValidId(uid) && isValidAdminUser(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'name', 'role']);
+      allow delete: if isBootstrapAdmin() && isValidId(uid);
+    }
+  }
+}

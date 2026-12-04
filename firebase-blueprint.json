@@ -1,0 +1,247 @@
+{
+  "entities": {
+    "PublicProduct": {
+      "title": "PublicProduct",
+      "description": "Dados públicos de um instrumento ou acessório exibido no catálogo comercial da JM Drums ABC. Não contém custos, fornecedores ou margens.",
+      "type": "object",
+      "properties": {
+        "sku": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-\\.]+$" },
+        "categoryId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "categoryName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "subcategory": { "type": "string", "maxLength": 120 },
+        "manufacturerId": { "type": "string", "maxLength": 128 },
+        "manufacturerName": { "type": "string", "maxLength": 120 },
+        "brand": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "model": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "series": { "type": "string", "maxLength": 120 },
+        "year": { "type": "string", "maxLength": 24 },
+        "originCountry": { "type": "string", "maxLength": 80 },
+        "color": { "type": "string", "maxLength": 80 },
+        "finish": { "type": "string", "maxLength": 120 },
+        "material": { "type": "string", "maxLength": 160 },
+        "condition": { "type": "string", "enum": ["Nova", "Seminova", "Usada", "Vintage", "Restaurada"] },
+        "conservationState": { "type": "string", "maxLength": 160 },
+        "commercialDescription": { "type": "string", "maxLength": 5000 },
+        "technicalDescription": { "type": "string", "maxLength": 5000 },
+        "highlights": { "type": "array", "description": "Lista de diferenciais (máx. 20 itens)" },
+        "includedItems": { "type": "string", "maxLength": 2000 },
+        "excludedItems": { "type": "string", "maxLength": 2000 },
+        "publicNotes": { "type": "string", "maxLength": 2000 },
+        "salePrice": { "type": "number" },
+        "promoPrice": { "type": "number" },
+        "promoStart": { "type": "string", "maxLength": 20 },
+        "promoEnd": { "type": "string", "maxLength": 20 },
+        "stockQty": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Disponível",
+            "Reservado",
+            "Vendido",
+            "Em manutenção",
+            "Em restauração",
+            "Sob encomenda",
+            "Aguardando cadastro",
+            "Indisponível"
+          ]
+        },
+        "showroomRoom": { "type": "string", "maxLength": 80 },
+        "dynamicSpecs": { "type": "object", "description": "Ficha técnica dinâmica por categoria" },
+        "imageIds": { "type": "array", "description": "IDs das mídias em media_assets (máx. 20)" },
+        "thumbnailUrl": { "type": "string", "maxLength": 200000 },
+        "featured": { "type": "boolean" },
+        "isNewArrival": { "type": "boolean" },
+        "isVintage": { "type": "boolean" },
+        "isProInstrument": { "type": "boolean" },
+        "isPublished": { "type": "boolean" },
+        "aiGeneratedContent": { "type": "object", "description": "Textos gerados por IA e aprovados pelo admin" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "sku",
+        "categoryId",
+        "categoryName",
+        "brand",
+        "model",
+        "condition",
+        "salePrice",
+        "stockQty",
+        "status",
+        "isPublished",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProductInternal": {
+      "title": "ProductInternal",
+      "description": "Dados comerciais internos protegidos (fornecedor, custos, margem e localização detalhada). Acesso exclusivo de administradores.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "supplier": { "type": "string", "maxLength": 160 },
+        "acquisitionDate": { "type": "string", "maxLength": 20 },
+        "acquisitionValue": { "type": "number" },
+        "transportCost": { "type": "number" },
+        "maintenanceCost": { "type": "number" },
+        "additionalCosts": { "type": "number" },
+        "totalCost": { "type": "number" },
+        "marginPercent": { "type": "number" },
+        "suggestedPrice": { "type": "number" },
+        "showroomRoom": { "type": "string", "maxLength": 80 },
+        "showroomSector": { "type": "string", "maxLength": 80 },
+        "showroomPosition": { "type": "string", "maxLength": 80 },
+        "internalNotes": { "type": "string", "maxLength": 3000 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "productId",
+        "acquisitionValue",
+        "totalCost",
+        "marginPercent",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StockHistory": {
+      "title": "StockHistory",
+      "description": "Registro auditável de alterações de estoque, status, localização e preço.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "sku": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "changeType": { "type": "string", "enum": ["created", "status", "stock", "price", "location", "archive"] },
+        "previousValue": { "type": "string", "maxLength": 300 },
+        "newValue": { "type": "string", "maxLength": 300 },
+        "note": { "type": "string", "maxLength": 500 },
+        "changedBy": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "productName", "sku", "changeType", "previousValue", "newValue", "changedBy", "createdAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Categorias e subcategorias do catálogo da JM Drums ABC.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[a-z0-9_\\-]+$" },
+        "description": { "type": "string", "maxLength": 500 },
+        "order": { "type": "number" },
+        "active": { "type": "boolean" },
+        "subcategories": { "type": "array", "description": "Subcategorias (máx. 50)" },
+        "specTemplate": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "slug", "order", "active", "subcategories", "createdAt", "updatedAt"]
+    },
+    "Manufacturer": {
+      "title": "Manufacturer",
+      "description": "Fabricantes e marcas cadastradas no sistema.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "country": { "type": "string", "maxLength": 80 },
+        "website": { "type": "string", "maxLength": 250 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "active", "createdAt", "updatedAt"]
+    },
+    "MediaAsset": {
+      "title": "MediaAsset",
+      "description": "Fotografias de produtos ou logomarca oficial com preservação do arquivo original e versão otimizada/editada.",
+      "type": "object",
+      "properties": {
+        "filename": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "mimeType": { "type": "string", "minLength": 3, "maxLength": 64 },
+        "originalDataUrl": { "type": "string", "minLength": 10, "maxLength": 750000 },
+        "processedDataUrl": { "type": "string", "minLength": 10, "maxLength": 750000 },
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "isLogo": { "type": "boolean" },
+        "uploadedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["filename", "mimeType", "originalDataUrl", "processedDataUrl", "isLogo", "uploadedBy", "createdAt", "updatedAt"]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Configurações institucionais, contatos, logomarca oficial e salas do showroom.",
+      "type": "object",
+      "properties": {
+        "storeName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "slogan": { "type": "string", "maxLength": 240 },
+        "logoDataUrl": { "type": "string", "maxLength": 300000 },
+        "whatsappNumber": { "type": "string", "maxLength": 32 },
+        "instagramHandle": { "type": "string", "maxLength": 80 },
+        "email": { "type": "string", "maxLength": 160 },
+        "address": { "type": "string", "maxLength": 300 },
+        "cityState": { "type": "string", "maxLength": 120 },
+        "businessHours": { "type": "string", "maxLength": 200 },
+        "showroomIntro": { "type": "string", "maxLength": 1500 },
+        "showroomRooms": { "type": "array", "description": "Descrição das 6 salas do showroom (máx. 12)" },
+        "skuPrefix": { "type": "string", "maxLength": 16 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeName", "slogan", "whatsappNumber", "instagramHandle", "updatedBy", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Administradores autorizados da JM Drums ABC.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "name": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin", "super_admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/public_products/{productId}": {
+      "schema": { "$ref": "#/entities/PublicProduct" },
+      "description": "Catálogo público de instrumentos e acessórios (somente campos públicos)."
+    },
+    "/product_internals/{productId}": {
+      "schema": { "$ref": "#/entities/ProductInternal" },
+      "description": "Dados comerciais internos protegidos (custos, fornecedor, margem)."
+    },
+    "/stock_history/{historyId}": {
+      "schema": { "$ref": "#/entities/StockHistory" },
+      "description": "Histórico administrativo de alterações de estoque, status e preços."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Categorias e subcategorias do catálogo."
+    },
+    "/manufacturers/{manufacturerId}": {
+      "schema": { "$ref": "#/entities/Manufacturer" },
+      "description": "Fabricantes e marcas cadastradas."
+    },
+    "/media_assets/{mediaId}": {
+      "schema": { "$ref": "#/entities/MediaAsset" },
+      "description": "Armazenamento persistente de fotografias otimizadas e originais."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Configurações institucionais da JM Drums ABC."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Registro de administradores autorizados."
+    }
+  }
+}

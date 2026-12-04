@@ -1,0 +1,8 @@
+{
+  "name": "JM Drums ABC — Catálogo Digital",
+  "description": "Catálogo digital de baterias acústicas, eletrônicas, vintage, pratos e ferragens da JM Drums ABC. Aqui, literalmente, você encontra as melhores oportunidades.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

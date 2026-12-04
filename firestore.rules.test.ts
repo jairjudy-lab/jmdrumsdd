@@ -1,0 +1,102 @@
+/**
+ * Security Rule Verification Specification (Dirty Dozen Payloads)
+ * Documents expected PERMISSION_DENIED outcomes for firestore.rules.
+ */
+
+export const DIRTY_DOZEN_TEST_CASES = [
+  {
+    id: 1,
+    description: 'Unauthenticated read on /product_internals/prod_1',
+    operation: 'get',
+    path: '/product_internals/prod_1',
+    auth: null,
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 2,
+    description: 'Spoofed email without email_verified == true',
+    operation: 'create',
+    path: '/public_products/prod_1',
+    auth: { uid: 'spoof', token: { email: 'jairjudy@gmail.com', email_verified: false } },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 3,
+    description: 'Unfiltered list query on /public_products returning unpublished docs',
+    operation: 'list',
+    path: '/public_products',
+    auth: null,
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 4,
+    description: 'Public get on unpublished product',
+    operation: 'get',
+    path: '/public_products/draft_1',
+    auth: null,
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 5,
+    description: 'Self-elevation to /admins/{uid} by non-bootstrap user',
+    operation: 'create',
+    path: '/admins/attacker_uid',
+    auth: { uid: 'attacker_uid', token: { email: 'attacker@example.com', email_verified: true } },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 6,
+    description: 'Shadow field injection on /public_products/prod_1',
+    operation: 'update',
+    path: '/public_products/prod_1',
+    payloadPatch: { shadowFlag: true },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 7,
+    description: 'Malformed document ID exceeding 128 chars or invalid characters',
+    operation: 'create',
+    path: '/categories/' + 'a'.repeat(130),
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 8,
+    description: 'Type poisoning salePrice as string',
+    operation: 'update',
+    path: '/public_products/prod_1',
+    payloadPatch: { salePrice: '1000' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 9,
+    description: 'Oversized commercialDescription (> 5000 chars)',
+    operation: 'create',
+    path: '/public_products/prod_1',
+    payloadPatch: { commercialDescription: 'x'.repeat(5500) },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 10,
+    description: 'Forged createdAt not matching request.time',
+    operation: 'create',
+    path: '/categories/cat_1',
+    payloadPatch: { createdAt: '2020-01-01T00:00:00Z' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 11,
+    description: 'Mutating immutable createdAt on update',
+    operation: 'update',
+    path: '/public_products/prod_1',
+    payloadPatch: { createdAt: '2025-01-01T00:00:00Z' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 12,
+    description: 'Public list scraping on /media_assets or /stock_history',
+    operation: 'list',
+    path: '/stock_history',
+    auth: null,
+    expected: 'PERMISSION_DENIED',
+  },
+];
